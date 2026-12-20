@@ -1,4 +1,5 @@
 --// INTRO 3D Black Hole | leak by @Scriptftap
+if false then
 local TweenService = game:GetService("TweenService")
 local RunService   = game:GetService("RunService")
 local Players      = game:GetService("Players")
@@ -316,6 +317,7 @@ fade(cover, {BackgroundTransparency = 0}, 1)
 task.wait(1)
 conn:Disconnect()
 gui:Destroy()
+end
 
 --================ ТВОЙ ОСНОВНОЙ СКРИПТ ЗДЕСЬ ================--
 -- loadstring(game:HttpGet("..."))()
