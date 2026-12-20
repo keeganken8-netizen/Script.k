@@ -36625,7 +36625,6 @@ Escape Timer: %*]]
 		Lines:AddToggle("LineLagToggle", {
 			Text = "Line-Lag Server",
 			Default = false,
-			DisabledTooltip = "This function is currently being managed by another function.",
 			Callback = function(arg)
 				api.SetRuntimeToggle("LagServer", arg)
 
