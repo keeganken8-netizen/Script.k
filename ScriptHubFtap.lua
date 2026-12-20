@@ -318,6 +318,7 @@ task.wait(1)
 conn:Disconnect()
 gui:Destroy()
 end
+end
 
 --================ ТВОЙ ОСНОВНОЙ СКРИПТ ЗДЕСЬ ================--
 -- loadstring(game:HttpGet("..."))()
