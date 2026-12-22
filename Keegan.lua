@@ -45844,3 +45844,63 @@ return result
 local run, message = loadstring(bundle.Launcher, "@keegan/Launcher")
 assert(run, message)
 return run(bundle)
+
+-- ===== PILIH TARGET =====
+local targetList = {}
+local targetIdx = 0
+local allMode = false
+
+btn("PILIH TARGET", Color3.fromRGB(60, 160, 255), function()
+ targetList = {}
+ for _, pl in ipairs(game.Players:GetPlayers()) do
+  if pl ~= p then
+   table.insert(targetList, pl)
+  end
+ end
+ if #targetList == 0 then return end
+ targetIdx = targetIdx % #targetList + 1
+ allMode = false
+ print("Target: " .. targetList[targetIdx].Name)
+end)
+
+btn("TARGET: SEMUA", Color3.fromRGB(255, 160, 40), function()
+ allMode = true
+ print("Target: SEMUA player di server")
+end)
+
+-- ===== SPAM KICK =====
+btn("SPAM KICK", Color3.fromRGB(255, 60, 60), function()
+ local remote
+ for _, v in ipairs(game.ReplicatedStorage:GetDescendants()) do
+  if v:IsA("RemoteEvent") and (v.Name:lower():find("kick") or v.Name:lower():find("remov")) then
+   remote = v
+   break
+  end
+ end
+ if not remote then
+  for _, v in ipairs(game.Workspace:GetDescendants()) do
+   if v:IsA("RemoteEvent") and v.Name:lower():find("kick") then
+    remote = v
+    break
+   end
+  end
+ end
+ if not remote then return end
+
+ task.spawn(function()
+  while task.wait(0.1) do
+   local bh = workspace:FindFirstChild("Blackhole") or workspace:FindFirstChild("Black Hole")
+   if bh then break end
+   if allMode then
+    for _, pl in ipairs(game.Players:GetPlayers()) do
+     if pl ~= p then
+      remote:FireServer(pl)
+     end
+    end
+   else
+    local target = targetList[targetIdx] or p
+    remote:FireServer(target)
+   end
+  end
+ end)
+end)
