@@ -45867,39 +45867,3 @@ btn("TARGET: SEMUA", Color3.fromRGB(255, 160, 40), function()
  allMode = true
  print("Target: SEMUA player di server")
 end)
-
--- ===== SPAM KICK TEMBUS DEFENSE =====
-btn("SPAM KICK", Color3.fromRGB(255, 60, 60), function()
- -- kumpulkan SEMUA remote yang mirip kick, bukan cuma satu
- local remotes = {}
- for _, v in ipairs(game.ReplicatedStorage:GetDescendants()) do
-  if v:IsA("RemoteEvent") and (v.Name:lower():find("kick") or v.Name:lower():find("remov") or v.Name:lower():find("banish")) then
-   table.insert(remotes, v)
-  end
- end
- for _, v in ipairs(game.Workspace:GetDescendants()) do
-  if v:IsA("RemoteEvent") and v.Name:lower():find("kick") then
-   table.insert(remotes, v)
-  end
- end
- if #remotes == 0 then return end
-
- task.spawn(function()
-  while task.wait(0.05) do
-   local bh = workspace:FindFirstChild("Blackhole") or workspace:FindFirstChild("Black Hole")
-   if bh then break end
-   for _, v in ipairs(remotes) do
-    if allMode then
-     for _, pl in ipairs(game.Players:GetPlayers()) do
-      if pl ~= p then
-       pcall(function() v:FireServer(pl) end)
-      end
-     end
-    else
-     local target = targetList[targetIdx] or p
-     pcall(function() v:FireServer(target) end)
-    end
-   end
-  end
- end)
-end)
