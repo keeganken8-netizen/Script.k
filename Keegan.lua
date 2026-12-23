@@ -20866,59 +20866,47 @@ end
 					elseif not silentAimState.Patch and type(hookmetamethod) == "function" and type(getnamecallmethod) == "function" then
 						local patch = {}
 
-				local function wrapper(arg2, ...)
-    -- pembungkus pcall: kalau ada yang crash di dalam, Delta tidak keluar
-    local okAll, result = pcall(function()
-        if unloaded or not featureState.SilentAim or not silentAimState.RaycastActive
-            or arg2 ~= workspace or getnamecallmethod() ~= "Raycast"
-            or (checkcaller and checkcaller()) then
-            return patch.Original(arg2, ...)
-        end
+						local function wrapper(arg2, ...)
+							local value24 = table.pack(...)
+							if unloaded or not featureState.SilentAim or not silentAimState.RaycastActive or arg2 ~= workspace or getnamecallmethod() ~= "Raycast" or checkcaller and checkcaller() then
+								return patch.Original(arg2, ...)
+							end
+							local value25 = ...
+							local value = select(2, ...)
+							local value2 = select(3, ...)
+							local currentCamera2 = workspace.CurrentCamera
+							if not currentCamera2 or typeof(value25) ~= "Vector3" or typeof(value) ~= "Vector3" or value.Magnitude <= 0 or (value25 - currentCamera2.CFrame.Position).Magnitude >= 0.1 or value.Unit:Dot(currentCamera2.CFrame.LookVector) <= 0.999 then
+								return patch.Original(arg2, table.unpack(value24, 1, value24.n))
+							end
+							local ok, result = pcall(getcallingscript)
+							if ok and result and result.Name ~= "GrabbingScript" and result.Name ~= "RaycastModule" then
+								return patch.Original(arg2, table.unpack(value24, 1, value24.n))
+							end
+							local ok2, hit = pcall(api.GetSilentAimHit, value.Magnitude, value2, value25)
 
-        local origin, direction, params = ...
-        local cam = workspace.CurrentCamera
-        if not cam or typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3"
-            or direction.Magnitude <= 0
-            or (origin - cam.CFrame.Position).Magnitude >= 0.1
-            or direction.Unit:Dot(cam.CFrame.LookVector) <= 0.999 then
-            return patch.Original(arg2, origin, direction, params)
-        end
+							if ok2 and hit then
+								local value26 = silentAimState
+								local value27 = silentAimState
+								local now3 = os.clock()
+								value26.Hit = hit
+								value27.HitTime = now3
+								return hit
+							end
 
-        local ok, script = pcall(getcallingscript)
-        if ok and script and script.Name ~= "GrabbingScript" and script.Name ~= "RaycastModule" then
-            return patch.Original(arg2, origin, direction, params)
-        end
+							if not ok2 then
+								silentAimState.Failed = true
+								silentAimState.RaycastActive = false
+								silentAimState.Dirty = true
+							end
 
-        local ok2, hit = pcall(api.GetSilentAimHit, direction.Magnitude, params, origin)
-        if ok2 and hit then
-            silentAimState.Hit = hit
-            silentAimState.HitTime = os.clock()
-            return hit
-        end
-
-        if not ok2 then
-            silentAimState.Failed = true
-            silentAimState.RaycastActive = false
-            silentAimState.Dirty = true
-        end
-
-        -- panggil langsung dengan pcall, jangan lewat Original
-        local ok3, res = pcall(workspace.Raycast, workspace, origin, direction, params)
-        if ok3 then
-            silentAimState.Hit = res
-            silentAimState.HitTime = os.clock()
-            return res
-        end
-
-        silentAimState.Failed = true
-        silentAimState.RaycastActive = false
-        silentAimState.Dirty = true
-        return nil
-    end)
-
-    if okAll then return result end
-    return patch.Original(arg2, ...)
-end
+							local value26 = workspace.Raycast(arg2, table.unpack(value24, 1, value24.n))
+							local value27 = silentAimState
+							local value28 = silentAimState
+							local now3 = os.clock()
+							value27.Hit = value26
+							value28.HitTime = now3
+							return value26
+						end
 
 						if newcclosure then
 							wrapper = newcclosure(wrapper)
