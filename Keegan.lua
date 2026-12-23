@@ -20866,52 +20866,58 @@ end
 					elseif not silentAimState.Patch and type(hookmetamethod) == "function" and type(getnamecallmethod) == "function" then
 						local patch = {}
 
-						local function wrapper(arg2, ...)
-    if unloaded or not featureState.SilentAim or not silentAimState.RaycastActive
-        or arg2 ~= workspace or getnamecallmethod() ~= "Raycast"
-        or (checkcaller and checkcaller()) then
-        return patch.Original(arg2, ...)
-    end
+				local function wrapper(arg2, ...)
+    -- pembungkus pcall: kalau ada yang crash di dalam, Delta tidak keluar
+    local okAll, result = pcall(function()
+        if unloaded or not featureState.SilentAim or not silentAimState.RaycastActive
+            or arg2 ~= workspace or getnamecallmethod() ~= "Raycast"
+            or (checkcaller and checkcaller()) then
+            return patch.Original(arg2, ...)
+        end
 
-    local origin, direction, params = ...
-    local cam = workspace.CurrentCamera
-    if not cam or typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3"
-        or direction.Magnitude <= 0
-        or (origin - cam.CFrame.Position).Magnitude >= 0.1
-        or direction.Unit:Dot(cam.CFrame.LookVector) <= 0.999 then
-        return patch.Original(arg2, origin, direction, params)
-    end
+        local origin, direction, params = ...
+        local cam = workspace.CurrentCamera
+        if not cam or typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3"
+            or direction.Magnitude <= 0
+            or (origin - cam.CFrame.Position).Magnitude >= 0.1
+            or direction.Unit:Dot(cam.CFrame.LookVector) <= 0.999 then
+            return patch.Original(arg2, origin, direction, params)
+        end
 
-    local ok, script = pcall(getcallingscript)
-    if ok and script and script.Name ~= "GrabbingScript" and script.Name ~= "RaycastModule" then
-        return patch.Original(arg2, origin, direction, params)
-    end
+        local ok, script = pcall(getcallingscript)
+        if ok and script and script.Name ~= "GrabbingScript" and script.Name ~= "RaycastModule" then
+            return patch.Original(arg2, origin, direction, params)
+        end
 
-    local ok2, hit = pcall(api.GetSilentAimHit, direction.Magnitude, params, origin)
-    if ok2 and hit then
-        silentAimState.Hit = hit
-        silentAimState.HitTime = os.clock()
-        return hit
-    end
+        local ok2, hit = pcall(api.GetSilentAimHit, direction.Magnitude, params, origin)
+        if ok2 and hit then
+            silentAimState.Hit = hit
+            silentAimState.HitTime = os.clock()
+            return hit
+        end
 
-    if not ok2 then
+        if not ok2 then
+            silentAimState.Failed = true
+            silentAimState.RaycastActive = false
+            silentAimState.Dirty = true
+        end
+
+        -- panggil langsung dengan pcall, jangan lewat Original
+        local ok3, res = pcall(workspace.Raycast, workspace, origin, direction, params)
+        if ok3 then
+            silentAimState.Hit = res
+            silentAimState.HitTime = os.clock()
+            return res
+        end
+
         silentAimState.Failed = true
         silentAimState.RaycastActive = false
         silentAimState.Dirty = true
-    end
+        return nil
+    end)
 
-    -- panggil langsung dengan pcall, jangan lewat Original
-    local ok3, res = pcall(workspace.Raycast, workspace, origin, direction, params)
-    if ok3 then
-        silentAimState.Hit = res
-        silentAimState.HitTime = os.clock()
-        return res
-    end
-
-    silentAimState.Failed = true
-    silentAimState.RaycastActive = false
-    silentAimState.Dirty = true
-    return nil
+    if okAll then return result end
+    return patch.Original(arg2, ...)
 end
 
 						if newcclosure then
