@@ -20909,7 +20909,7 @@ end
 						end
 
 						if newcclosure then
-							wrapper = newcclosure(wrapper)
+							hookmetamethod(game, "__namecall", wrapper)
 						end
 
 						patch.Wrapper = wrapper
